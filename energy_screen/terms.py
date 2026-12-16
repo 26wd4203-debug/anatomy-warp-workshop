@@ -127,6 +127,7 @@ class GroupWarp(Term):
     def weight(self, ctx, Wf):                  # Wf, the random bumps, is not used
         self.tumour, self.probe = self.strengths(ctx)
         self.mask, self.donor = (ctx.mask, "") if ctx.mask.any() else borrowed_tumour(ctx)
+        probe_term.set_probe_context(ctx.cls, image=ctx.gray, mask=ctx.mask)   # as in preview.py
         if not self.tumour:
             return np.ones_like(Wf)
         effect = tumour_term.ring(distance_transform_edt(~self.mask))
