@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brackbill-Saltzman visual guide</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#222;font:16px/1.6 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px}
+h2{font-size:21px;margin:52px 0 8px;padding-top:20px;border-top:1px solid #ddd}
+h3{font-size:16px;margin:20px 0 4px}
+p,ul,ol{margin:8px 0}
+nav{margin:16px 0;font-size:15px}
+nav a{color:#185FA5;display:block;padding:3px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #ddd;vertical-align:top}
+.fig{overflow-x:auto;margin:12px 0}
+.fig svg{display:block;width:100%;min-width:560px;height:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:15px;margin:12px 0}
+.ctl label{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.ctl input[type=range]{flex:1;min-width:90px}
+.ctl output{font-weight:600;min-width:34px}
+button{font:inherit;font-size:15px;padding:7px 14px;border:1px solid #999;border-radius:8px;background:#fff;color:#222;cursor:pointer}
+button:hover{background:#f1efe8}
+.take{background:#f1efe8;border-radius:8px;padding:10px 14px;margin:12px 0}
+.out{font-weight:600}
+code{font-family:Consolas,Menlo,monospace;font-size:.93em}
+svg text{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;fill:#222}
+.t{font-size:14px}.ts{font-size:12px}.th{font-size:14px;font-weight:600}
+.pu>:not(text){fill:#CECBF6;stroke:#534AB7}
+.te>:not(text){fill:#E1F5EE;stroke:#0F6E56}
+.co>:not(text){fill:#FAECE7;stroke:#993C1D}
+.gr>:not(text){fill:#D3D1C7;stroke:#5F5E5A}
+.te text{fill:#085041}.co text{fill:#712B13}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{font-size:11pt}
+ main{max-width:none;padding:0}
+ nav,.ctl,.screen{display:none}
+ .fig{overflow:visible}
+ .fig svg{min-width:0;max-width:17cm;margin:0 auto}
+ h2{break-before:page;border:0;margin-top:0;padding-top:0}
+ h2,h3{break-after:avoid}
+ .fig,table,.take{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="mo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#D85A30"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1D9E75"/></marker>
+<marker id="mp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#534AB7"/></marker>
+</defs></svg>
+<main>
+<h1>Brackbill-Saltzman visual guide</h1>
+<p>Picture the grid as a fishing net pinned to a picture frame. The inner knots can slide, and the edge is fixed. When the knots move, the image printed on the net warps with them.</p>
+<p class="take">Each grid point feels a push from its neighbours and the weight map. Newton's method tells it how far to move until the push is gone.</p>
+<nav>
+<a href="#s1">1. The symbols</a><a href="#s2">2. How J is calculated</a><a href="#s3">3. One knot and the weight map</a><a href="#s4">4. Two directions</a><a href="#s5">5. What Rxy does</a><a href="#s6">6. Back to the real solver</a>
+</nav>
+<p class="screen">Works offline. To make a PDF, use the browser's Print command and choose Save as PDF.</p>
+
+<h2 id="s1">1. The symbols</h2>
+<p>Purple dots are knots. Orange arrows are pushes. Green marks what is measured or moved.</p>
+<div class="fig"><svg viewBox="0 0 680 935" role="img" aria-label="Twenty small pictures, one for each symbol"><g id="sym"></g></svg></div>
+<h3>The naming rule</h3>
+<ul>
+<li><b>The big letter says what is measured:</b> x is sideways position, y is vertical position, R is push.</li>
+<li><b>After x or y,</b> the Greek letters say which way you walk along the net: ξ is across, η is down. Two letters mean you look at how the first measurement changes as you walk again.</li>
+<li><b>After R,</b> the first letter says which push, and the second says which way the knot moves.</li>
+</ul>
+<p>On an undistorted net, only x_ξ and y_η are non-zero. Ryx always equals Rxy, so the solver needs only Rxy. The pictures show the pushes getting weaker, but Rxy can also make a push stronger.</p>
+<p>One symbol has no picture: <b>λ</b> (lambda) is a volume knob. It sets how much one rule counts.</p>
+
+<h2 id="s2">2. How J is calculated</h2>
+<p>J is the area of one hole, from its two sides: <code>J = x_ξ · y_η − x_η · y_ξ</code>. Multiply width by height, then subtract the part lost to leaning.</p>
+<div class="ctl">
+<label>x_ξ <input type="range" id="ja" min="1" max="5" value="4"><output id="jao"></output></label>
+<label>y_η <input type="range" id="jd" min="1" max="4" value="3"><output id="jdo"></output></label>
+<label>x_η <input type="range" id="jb" min="0" max="3" value="2"><output id="jbo"></output></label>
+<label>y_ξ <input type="range" id="jc" min="0" max="3" value="1"><output id="jco"></output></label>
+</div>
+<div class="fig"><svg viewBox="0 0 680 310" role="img" aria-label="A leaning hole equals a width times height rectangle minus a lean rectangle">
+<text class="th" x="150" y="24" text-anchor="middle">The hole, area J</text><text class="th" x="405" y="24" text-anchor="middle">Width × height</text><text class="th" x="590" y="24" text-anchor="middle">Lean</text>
+<g class="pu"><polygon id="jq"/></g><line id="js1" stroke="#1D9E75" stroke-width="4"/><line id="js2" stroke="#D85A30" stroke-width="4"/><circle cx="30" cy="50" r="5" fill="#888780"/>
+<text class="th" x="296" y="110" text-anchor="middle">=</text><text class="th" x="515" y="110" text-anchor="middle">−</text>
+<g class="te"><rect id="jr1" x="330" y="50"/></g><g class="co"><rect id="jr2" x="545" y="50"/></g>
+<text id="jt1" class="ts" x="330" y="196"></text><text id="jt2" class="ts" x="545" y="196"></text>
+<text id="jj" class="th" x="330" y="236"></text><text id="jn" class="ts" x="330" y="260"></text>
+<text class="ts" x="30" y="284">Green: across side (x_ξ, y_ξ)</text><text class="ts" x="30" y="302">Orange: down side (x_η, y_η)</text></svg></div>
+<table><tr><th>Try</th><th>Result</th></tr>
+<tr><td>x_ξ = 4, y_η = 3, both leans 0</td><td>J = 12: a plain rectangle</td></tr>
+<tr><td>Raise only one lean</td><td>J stays 12: sliding the top of a rectangle keeps its area</td></tr>
+<tr><td>x_η = 2, y_ξ = 1</td><td>J = 12 − 2 = 10: area is lost only when both sides lean</td></tr>
+<tr><td>x_ξ = 1, y_η = 1, both leans 3</td><td>J = 1 − 9 = −8: the net has folded</td></tr></table>
+<p>In the sections below, J is scaled so that 1 means the hole's original size.</p>
+
+<h2 id="s3">3. One knot and the weight map</h2>
+<p>The outer knots are pinned at 0 and 10. The middle knot starts at 5. Each hole tries to shrink, and pulls the knot with strength <b>weight × width</b>. The left hole is expensive (w = 3) and the right one is cheap (w = 1).</p>
+<div class="ctl"><label>Weight of left hole <input type="range" id="ow" min="1" max="5" value="3"><output id="owo"></output></label>
+<label style="flex:0 1 auto"><input type="checkbox" id="os"> Add smoothness</label></div>
+<div class="fig"><svg viewBox="0 0 680 245" role="img" aria-label="One knot between two weighted holes with arrows for each pull">
+<g class="co"><rect id="ohl" x="40" y="40" height="60"/><text id="otl" class="ts" y="75" text-anchor="middle"></text></g>
+<g class="te"><rect id="ohr" y="40" height="60"/><text id="otr" class="ts" y="75" text-anchor="middle"></text></g>
+<line x1="340" y1="24" x2="340" y2="116" stroke="#888780" stroke-dasharray="4 4"/><text class="ts" x="340" y="16" text-anchor="middle">Start: 5</text>
+<g class="gr"><circle cx="40" cy="70" r="8"/><circle cx="640" cy="70" r="8"/></g><g class="pu"><circle id="ok" cy="70" r="11"/></g>
+<text class="ts" x="40" y="122" text-anchor="middle">0</text><text class="ts" x="640" y="122" text-anchor="middle">10</text><text id="okp" class="th" y="134" text-anchor="middle"></text>
+<line id="oa1" stroke="#D85A30" stroke-width="3" marker-end="url(#mo)"/><text id="ot1" class="ts" y="164"></text>
+<line id="oa2" stroke="#1D9E75" stroke-width="3" marker-end="url(#mg)"/><text id="ot2" class="ts" y="199"></text>
+<line id="oa3" stroke="#534AB7" stroke-width="3" marker-end="url(#mp)"/><text id="ot3" class="ts" y="234"></text></svg></div>
+<p class="out" id="oout" aria-live="polite"></p>
+<div class="ctl"><button id="ob1">Move 40%, like the solver</button><button id="ob2">Full Newton step</button><button id="ob3">Reset</button></div>
+<h3>The numbers from the start position</h3>
+<table><tr><th></th><th>Weight map</th><th>Smoothness</th><th>Both</th></tr>
+<tr><td><b>Rx</b> (push)</td><td>5 − 15 = −10</td><td>0 + 10 − 2 × 5 = 0</td><td>−10</td></tr>
+<tr><td><b>Rxx</b> (how the push changes)</td><td>−(3 + 1) = −4</td><td>−2</td><td>−6</td></tr>
+<tr><td><b>Move</b> = −Rx ÷ Rxx</td><td>−2.5</td><td>0</td><td>−1.67</td></tr>
+<tr><td><b>New position</b></td><td>2.5</td><td>5</td><td>3.33</td></tr></table>
+<p class="take">The expensive hole shrinks and the cheap one grows. That is the warp. Smoothness holds the knot nearer the middle.</p>
+
+<h2 id="s4">4. Two directions</h2>
+<p>The knot now sits in a 2 × 2 net, so it can move sideways and up or down. Only the top-left hole is expensive (w = 3). The other three have w = 1.</p>
+<div class="ctl"><label>Weight of top-left hole <input type="range" id="tw" min="1" max="3" step="0.5" value="3"><output id="two"></output></label></div>
+<div class="fig"><svg viewBox="0 0 680 345" role="img" aria-label="Two by two net whose middle knot moves under pulls from four holes">
+<g class="co"><polygon id="tq0"/><text id="tl0" class="ts" text-anchor="middle"></text></g>
+<g class="te"><polygon id="tq1"/><polygon id="tq2"/><polygon id="tq3"/><text id="tl1" class="ts" text-anchor="middle"></text><text id="tl2" class="ts" text-anchor="middle"></text><text id="tl3" class="ts" text-anchor="middle"></text></g>
+<g class="gr" id="tpins"></g><circle cx="170" cy="170" r="11" fill="none" stroke="#888780" stroke-dasharray="3 3"/>
+<line id="tax" stroke="#534AB7" stroke-width="4" marker-end="url(#mp)"/><line id="tay" stroke="#534AB7" stroke-width="4" marker-end="url(#mp)"/>
+<g class="pu"><circle id="tk" r="10"/></g>
+<text class="th" x="370" y="40">Pushes</text><text id="tr1" class="t" x="370" y="64"></text><text id="tr2" class="t" x="370" y="86"></text>
+<text class="th" x="370" y="126">How the pushes change</text><text id="tr3" class="t" x="370" y="150"></text><text id="tr4" class="t" x="370" y="172"></text>
+<text class="th" x="370" y="212">Next full move (dx, dy)</text><text id="tr5" class="t" x="370" y="236"></text><text id="tr6" class="t" x="370" y="258"></text>
+<text class="th" x="370" y="298">Knot position (x, y)</text><text id="tr7" class="t" x="370" y="322"></text></svg></div>
+<div class="ctl"><button id="tb1">Full step with Rxy</button><button id="tb2">Full step ignoring Rxy</button><button id="tb3">Move 40%, like the solver</button><button id="tb4">Reset</button></div>
+<h3>The numbers from the start position</h3>
+<table><tr><th></th><th>Sum over the four holes</th><th>Result</th></tr>
+<tr><td><b>Rx</b></td><td>−30 + 10 − 10 + 10</td><td>−20 (left)</td></tr>
+<tr><td><b>Ry</b></td><td>−30 − 10 + 10 + 10</td><td>−20 (up)</td></tr>
+<tr><td><b>Rxx, Ryy</b></td><td>−(3 + 1 + 1 + 1)</td><td>−6</td></tr>
+<tr><td><b>Rxy</b></td><td>−(3 − 1 − 1 + 1)</td><td>−2</td></tr></table>
+<ul><li><b>Ignoring Rxy:</b> each direction is solved alone, so the move is −20 ÷ 6 = −3.33 both ways. That is too far.</li>
+<li><b>With Rxy:</b> solve −6·dx − 2·dy = 20 and −2·dx − 6·dy = 20 together. The answer is dx = dy = −2.5, and the knot lands at (2.5, 2.5) with both pushes at 0.</li></ul>
+<p class="take">Left and up both shrink the same hole. Rxy lets them share the job instead of each doing all of it.</p>
+
+<h2 id="s5">5. What Rxy does</h2>
+<p>Same net, with w = 3 at the top left. Here the knot moves only up or down, yet its <b>sideways</b> push changes.</p>
+<div class="ctl"><label>Move the knot up or down <input type="range" id="rv" min="2" max="8" step="0.5" value="5"><output id="rvo" style="min-width:56px"></output></label></div>
+<div class="fig"><svg viewBox="0 0 680 320" role="img" aria-label="Net with sideways pulls beside a graph of sideways push against knot height, slope minus two">
+<text class="th" x="150" y="20" text-anchor="middle">Sideways pull from each hole</text><text class="th" x="520" y="20" text-anchor="middle">Sideways push Rx</text>
+<g class="co"><polygon id="rp0"/><text id="re0" class="ts" text-anchor="middle"></text></g><g class="te"><polygon id="rp1"/><polygon id="rp2"/><polygon id="rp3"/><text id="re1" class="ts" text-anchor="middle"></text><text id="re2" class="ts" text-anchor="middle"></text><text id="re3" class="ts" text-anchor="middle"></text></g>
+<line id="ra" stroke="#534AB7" stroke-width="4" marker-end="url(#mp)"/><g class="pu"><circle id="rk" cx="150" r="9"/></g>
+<path d="M410 50V250H640" stroke="#888780" fill="none"/><text class="ts" x="402" y="54" text-anchor="end">−10</text><text class="ts" x="402" y="154" text-anchor="end">−20</text><text class="ts" x="402" y="254" text-anchor="end">−30</text>
+<text class="ts" x="420" y="268" text-anchor="middle">y = 2</text><text class="ts" x="525" y="268" text-anchor="middle">5</text><text class="ts" x="630" y="268" text-anchor="middle">8</text>
+<path d="M420 90L630 210" stroke="#7F77DD" stroke-width="2"/><g class="pu"><circle id="rpt" r="8"/></g>
+<text class="ts" x="525" y="292" text-anchor="middle">Slope of this line = Rxy = −2</text><text id="rsum" class="th" x="30" y="308"></text></svg></div>
+<table><tr><th>Knot height</th><th>Sideways push Rx</th></tr><tr><td>y = 5 (start)</td><td>−20</td></tr><tr><td>y = 4 (one step up)</td><td>−18</td></tr><tr><td>y = 3 (two steps up)</td><td>−16</td></tr></table>
+<p>Moving up shrinks the expensive hole, so it pulls left less strongly. <b>Rxy comes from J:</b> a hole's area depends on both directions, so a vertical move also changes the sideways pull. With four equal weights the changes cancel and Rxy is 0.</p>
+<p class="take">Rxy changes the route, not the destination. The knot still stops where both pushes are zero.</p>
+
+<h2 id="s6">6. Back to the real solver</h2>
+<ol><li><b>Measure the shape</b> around a knot: the x and y symbols, and J.</li>
+<li><b>Turn it into pushes,</b> Rx and Ry, using the weights w and the knobs λ.</li>
+<li><b>Check how the pushes change:</b> Rxx, Rxy and Ryy.</li>
+<li><b>Work out the move:</b> <code>d = −[[Rxx, Rxy],[Rxy, Ryy]]⁻¹ · (Rx, Ry)</code>, then take 40% of it.</li>
+<li><b>Repeat</b> for every inner knot of the 72 × 72 net, 5,000 times.</li></ol>
+<h3>Reading one term: E1, straight scan lines</h3>
+<table><tr><td><code>Rx += λ · x_ηη</code></td><td>Add a sideways push, proportional to how much the column bends at this knot.</td></tr>
+<tr><td><code>Rxx += −2λ</code></td><td>That push changes by 2λ for each step the knot moves, in the direction that cancels it.</td></tr></table>
+<h3>What these drawings leave out</h3>
+<ul><li>The weight belongs to the image, so it changes as a knot slides. This adds one more push.</li>
+<li>Sections 4 and 5 leave out smoothness.</li>
+<li>The numbers are chosen for easy arithmetic. They are not output from the real solver.</li></ul>
+</main>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),
+S=(i,o)=>{for(const k in o)$(i).setAttribute(k,o[k])},
+fx=(v,n=2)=>{const s=v.toFixed(n);return Number(s)===0?(0).toFixed(n):s.replace('-','−')};
+(()=>{
+const L=d=>`<path d="${d}" stroke="#888780" stroke-width="2" fill="none"/>`,
+D=d=>`<path d="${d}" stroke="#888780" stroke-dasharray="4 4" fill="none"/>`,
+G=(d,two)=>`<path d="${d}" stroke="#1D9E75" stroke-width="2" fill="none" marker-end="url(#mg)" ${two?'marker-start="url(#mg)"':''}/>`,
+M=d=>`<path d="${d}" stroke="#1D9E75" stroke-width="2" stroke-dasharray="4 4" fill="none" marker-end="url(#mg)"/>`,
+O=d=>`<path d="${d}" stroke="#D85A30" stroke-width="3" fill="none" marker-end="url(#mo)"/>`,
+K=(...p)=>'<g class="pu">'+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="6"/>`).join('')+'</g>',
+T=(x,y,s)=>`<text class="ts" x="${x}" y="${y}" text-anchor="middle">${s}</text>`;
+const P=[
+['ξ and η',L('M45 52H125M45 80H125M45 108H125M45 52V108M85 52V108M125 52V108')+G('M45 38H123')+G('M31 52V106')+T(136,42,'ξ')+T(18,84,'η'),'ξ: across the net','η: down the net'],
+['J','<g class="te"><rect x="10" y="66" width="28" height="28"/><rect x="50" y="60" width="40" height="40"/><rect x="100" y="52" width="57" height="57"/></g>'+T(24,84,'0.5')+T(70,84,'1')+T(128,84,'2'),'Area of a hole','0 or less: folded'],
+['w','<g class="co"><rect x="15" y="50" width="42" height="56"/>'+T(36,82,'w = 3')+'</g><g class="te"><rect x="57" y="50" width="88" height="56"/>'+T(101,82,'w = 1')+'</g>','Weight: the price','of a big hole'],
+['d',D('M45 60H125')+G('M45 60H77')+K([45,60])+'<circle cx="125" cy="60" r="6" fill="none" stroke="#888780" stroke-dasharray="3 3"/>'+T(66,88,'40%')+T(125,88,'full'),'The Newton move:','only 40% is taken'],
+['x_ξ',L('M40 80H120')+G('M42 62H118',1)+K([40,80],[120,80]),'Next knot across:','how far sideways'],
+['y_ξ',D('M40 55H120')+L('M40 55L120 100')+G('M120 57V90')+K([40,55],[120,100]),'Next knot across:','how far down'],
+['x_η',D('M55 38V112')+L('M55 38L105 112')+G('M57 112H95')+K([55,38],[105,112]),'Next knot down:','how far sideways'],
+['y_η',L('M80 38V112')+G('M62 40V110',1)+K([80,38],[80,112]),'Next knot down:','how far down'],
+['x_ξξ',L('M25 80H135')+D('M80 58V102')+G('M105 62H82')+K([25,80],[105,80],[135,80]),'Along a row:','uneven widths'],
+['y_ξξ',D('M25 55H135')+L('M25 55L80 105L135 55')+G('M80 95V59')+K([25,55],[80,105],[135,55]),'Along a row:','the row bends'],
+['x_ηη',D('M50 38V112')+L('M50 38L110 75L50 112')+G('M100 75H54')+K([50,38],[110,75],[50,112]),'Down a column:','the column bends'],
+['y_ηη',L('M80 35V117')+D('M50 76H110')+G('M62 100V78')+K([80,35],[80,100],[80,117]),'Down a column:','uneven heights'],
+['x_ξη',L('M60 50H100L125 108H35Z')+G('M62 36H98',1)+G('M37 122H123',1)+K([60,50],[100,50],[35,108],[125,108]),'Going down:','holes get wider'],
+['y_ξη',L('M40 62L120 38V112L40 88Z')+G('M26 64V86',1)+G('M134 40V110',1)+K([40,62],[120,38],[120,112],[40,88]),'Going across:','holes get taller'],
+['Rx',O('M50 75H120')+K([50,75]),'Sideways push','on a knot'],
+['Ry',O('M80 42V112')+K([80,42]),'Up or down push','on a knot'],
+['Rxx',O('M30 48H115')+O('M75 102H110')+M('M30 57V102H65')+K([30,48],[75,102]),'Move it sideways:','sideways push changes'],
+['Rxy',O('M45 48H125')+O('M45 106H82')+M('M45 57V96')+K([45,48],[45,106]),'Move it down:','sideways push changes'],
+['Ryx',O('M40 42V116')+O('M115 42V78')+M('M49 42H105')+K([40,42],[115,42]),'Move it sideways:','vertical push changes'],
+['Ryy',O('M45 40V116')+O('M110 78V112')+M('M54 40H110V68')+K([45,40],[110,78]),'Move it down:','vertical push changes']];
+$('sym').innerHTML=P.map((p,i)=>`<g transform="translate(${10+(i%4)*167} ${8+Math.floor(i/4)*186})"><text class="th" x="80" y="16" text-anchor="middle">${p[0]}</text>${p[1]}${T(80,144,p[2])}${T(80,161,p[3])}</g>`).join('');
+})();
+(()=>{
+function f(){const [a,b,c,d]=['ja','jb','jc','jd'].map(i=>{$(i+'o').textContent=$(i).value;return +$(i).value}),p=(x,y)=>[30+x*30,50+y*30],A=p(a,c),B=p(b,d),C=p(a+b,c+d),J=a*d-b*c;
+S('jq',{points:`30,50 ${A} ${C} ${B}`});S('js1',{x1:30,y1:50,x2:A[0],y2:A[1]});S('js2',{x1:30,y1:50,x2:B[0],y2:B[1]});
+S('jr1',{width:a*30,height:d*30});S('jr2',{width:b*30,height:c*30});
+$('jt1').textContent=`x_ξ × y_η = ${a} × ${d} = ${a*d}`;$('jt2').textContent=`x_η × y_ξ = ${b*c}`;
+$('jj').textContent=`J = ${a*d} − ${b*c} = ${fx(J,0)}`;
+$('jn').textContent=J>0?'Positive: the hole is valid':J?'Negative: the hole has flipped over':'Zero: the hole is squashed flat'}
+['ja','jb','jc','jd'].forEach(i=>$(i).oninput=f);f();
+})();
+(()=>{
+let m=5;
+const calc=()=>{const w=+$('ow').value,s=$('os').checked,l=w*m,r=10-m,q=s?10-2*m:0;return{w,s,l,r,q,rx:r-l+q,rxx:-(w+1)-(s?2:0)}};
+function arrow(i,y,x,v,label){const on=Math.abs(v)>.15;S('oa'+i,{x1:x,y1:y,x2:x+v*8,y2:y});$('oa'+i).style.visibility=on?'visible':'hidden';const t=$('ot'+i);t.textContent=label;t.setAttribute('x',v<0?x+14:x+v*8+12)}
+function draw(){const c=calc(),x=40+m*60;$('owo').textContent=c.w;
+S('ohl',{width:x-40});S('ohr',{x,width:640-x});S('ok',{cx:x});S('otl',{x:(40+x)/2});S('otr',{x:(x+640)/2});
+$('otl').textContent=(m>2?`w = ${c.w}, `:'')+'width '+fx(m);$('otr').textContent='w = 1, width '+fx(10-m);
+S('okp',{x});$('okp').textContent=fx(m);
+arrow(1,160,x,-c.l,'Left hole pulls '+fx(c.l,1));arrow(2,195,x,c.r,'Right hole pulls '+fx(c.r,1));arrow(3,230,x,c.q,c.s?'Smoothness pulls '+fx(Math.abs(c.q),1):'');
+$('oout').textContent=Math.abs(c.rx)<.05?'Rx = 0.0: the pulls balance, so the knot stops.':`Rx = ${fx(c.rx,1)}, Rxx = ${fx(c.rxx,0)}. Full move = −Rx ÷ Rxx = ${fx(-c.rx/c.rxx)}`}
+const step=t=>{const c=calc();m-=t*c.rx/c.rxx;draw()};
+$('ob1').onclick=()=>step(.4);$('ob2').onclick=()=>step(1);$('ob3').onclick=()=>{m=5;draw()};$('ow').oninput=draw;$('os').onchange=draw;draw();
+})();
+const quads=(x,y)=>[[[0,0],[5,0],[x,y],[0,5]],[[5,0],[10,0],[10,5],[x,y]],[[0,5],[x,y],[5,10],[0,10]],[[x,y],[10,5],[10,10],[5,10]]];
+(()=>{
+let x=5,y=5;const P=v=>20+v*30;
+$('tpins').innerHTML=[[0,0],[5,0],[10,0],[0,5],[10,5],[0,10],[5,10],[10,10]].map(p=>`<circle cx="${P(p[0])}" cy="${P(p[1])}" r="6"/>`).join('');
+function calc(){const w=+$('tw').value,s=[x+y,10-x+y,10+x-y,20-x-y],rx=-w*s[0]+s[1]-s[2]+s[3],ry=-w*s[0]-s[1]+s[2]+s[3],a=-(w+3),b=-(w-1),D=a*a-b*b;
+return{w,s,rx,ry,a,b,n:[-(a*rx-b*ry)/D,-(a*ry-b*rx)/D],i:[-rx/a,-ry/a]}}
+function arr(id,dx,dy){S(id,{x1:P(x),y1:P(y),x2:P(x)+dx*4,y2:P(y)+dy*4});$(id).style.visibility=Math.abs(dx+dy)>.4?'visible':'hidden'}
+function draw(){const c=calc();$('two').textContent=c.w;
+quads(x,y).forEach((q,i)=>{S('tq'+i,{points:q.map(p=>P(p[0])+','+P(p[1])).join(' ')});const m=j=>q.reduce((s,p)=>s+p[j],0)/4;S('tl'+i,{x:P(m(0)),y:P(m(1))+4});$('tl'+i).textContent='J = '+fx(c.s[i]/10)});
+S('tk',{cx:P(x),cy:P(y)});arr('tax',c.rx,0);arr('tay',0,c.ry);
+const w=(v,n,p)=>v<-.05?n:v>.05?p:' (balanced)';
+$('tr1').textContent='Rx = '+fx(c.rx,1)+w(c.rx,' (left)',' (right)');$('tr2').textContent='Ry = '+fx(c.ry,1)+w(c.ry,' (up)',' (down)');
+$('tr3').textContent=`Rxx = ${fx(c.a,1)}, Ryy = ${fx(c.a,1)}`;$('tr4').textContent='Rxy = '+fx(c.b,1);
+$('tr5').textContent=`With Rxy: ${fx(c.n[0])}, ${fx(c.n[1])}`;$('tr6').textContent=`Ignoring Rxy: ${fx(c.i[0])}, ${fx(c.i[1])}`;$('tr7').textContent=`${fx(x)}, ${fx(y)}`}
+const go=(k,t)=>{const d=calc()[k];x+=t*d[0];y+=t*d[1];draw()};
+$('tb1').onclick=()=>go('n',1);$('tb2').onclick=()=>go('i',1);$('tb3').onclick=()=>go('n',.4);$('tb4').onclick=()=>{x=y=5;draw()};$('tw').oninput=draw;draw();
+})();
+(()=>{
+const P=n=>30+n*24,Q=n=>36+n*24;
+function f(){const y=+$('rv').value,x=5,c=[-3*(x+y),10-x+y,-(10+x-y),20-x-y],R=c.reduce((a,b)=>a+b);
+$('rvo').textContent='y = '+fx(y,1);
+quads(x,y).forEach((q,i)=>{S('rp'+i,{points:q.map(p=>P(p[0])+','+Q(p[1])).join(' ')});S('re'+i,{x:P(i%2?8:2),y:Q(i<2?1.7:8.7)});$('re'+i).textContent=(c[i]>0?'+':'')+fx(c[i],1)});
+S('rk',{cy:Q(y)});S('ra',{x1:150,x2:150+R*4,y1:Q(y),y2:Q(y)});S('rpt',{cx:420+(y-2)*35,cy:50+(-R-10)*10});$('rsum').textContent='Total: Rx = '+fx(R,1)}
+$('rv').oninput=f;f();
+})();
+</script>
+</body>
+</html>
