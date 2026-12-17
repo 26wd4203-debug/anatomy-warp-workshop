@@ -56,15 +56,23 @@ def preview_tumour():
 
 
 def preview_probe():
+    from types import SimpleNamespace
+
     import probe_term
+    from terms import tumour_position
     plt = _plot()
     fig, ax = plt.subplots(1, 6, figsize=(16, 3.4), layout="constrained")
     for x, (stem, gray, mask) in zip(ax, _images()):
-        # 追加：6枚それぞれの stem（クラス判定用）・元画像・マスクを probe_term にセット
+        # 全クラス同じ式を使う。normal は他画像から借りた腫瘍位置で計算する（terms.py と同じ）
+        title = stem
         if hasattr(probe_term, "set_probe_context"):
             from us_physics_aug import detect_class_from_path
             cls = detect_class_from_path(stem)
-            probe_term.set_probe_context(cls, image=gray, mask=mask)
+            place, donor = tumour_position(SimpleNamespace(
+                stem=stem, cls=cls, mask=mask, data_dir=os.path.join(HERE, "data")))
+            probe_term.set_probe_context("benign", image=gray, mask=place)
+            if donor:
+                title = f"{stem} (tumour place from {donor})"
 
         H, W = gray.shape
         depth, across = np.meshgrid(np.linspace(0, 1, H), np.linspace(-1, 1, W), indexing="ij")
@@ -75,7 +83,7 @@ def preview_probe():
         for r in rows:                          # lines that were flat before the warp
             x.plot(np.arange(W), r + 0.08 * H * d[r], color="#00d5ff", lw=0.8)
         x.set_ylim(H - 1, 0)
-        x.set_title(stem, fontsize=8)
+        x.set_title(title, fontsize=8)
         x.axis("off")
     fig.colorbar(im, ax=ax, shrink=0.8, label="red = down, blue = up")
     _save(fig, "preview_probe.png")
