@@ -77,6 +77,18 @@ def borrowed_tumour(ctx):
     return mask, donor
 
 
+def tumour_position(ctx):
+    """(mask, donor): the tumour place to warp around and protect, for any class.
+
+    The class label decides, not the empty mask: a tumour image whose mask is missing
+    must stop here, not be treated as normal and warped around a wrong place."""
+    if ctx.cls == "normal":
+        return borrowed_tumour(ctx)
+    if not ctx.mask.any():
+        raise ValueError(f"{ctx.stem} is {ctx.cls} but has no tumour mask in data/masks")
+    return ctx.mask, ""
+
+
 # Numbers in the two pair files that a run may replace, for example WIDTH=20.
 NUMBERS = {k: (m, getattr(m, k)) for m, keys in ((tumour_term, ("WIDTH", "GAP", "SQUEEZE")),
                                                  (probe_term, ("SKIN", "FADE", "CENTRE_UP")))
@@ -126,8 +138,9 @@ class GroupWarp(Term):
 
     def weight(self, ctx, Wf):                  # Wf, the random bumps, is not used
         self.tumour, self.probe = self.strengths(ctx)
-        self.mask, self.donor = (ctx.mask, "") if ctx.mask.any() else borrowed_tumour(ctx)
-        probe_term.set_probe_context(ctx.cls, image=ctx.gray, mask=ctx.mask)   # as in preview.py
+        self.mask, self.donor = tumour_position(ctx)
+        # "benign" = the tumour formula. Every class uses it, so the warp does not show the class.
+        probe_term.set_probe_context("benign", image=ctx.gray, mask=self.mask)   # as in preview.py
         if not self.tumour:
             return np.ones_like(Wf)
         effect = tumour_term.ring(distance_transform_edt(~self.mask))
